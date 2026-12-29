@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 
@@ -13,12 +14,22 @@ _AVATAR_COLORS = ["#6366f1", "#a855f7", "#f59e0b", "#22c55e", "#64748b", "#22d3e
 class RegisterSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=120)
     email = serializers.EmailField()
-    password = serializers.CharField(write_only=True, validators=[validate_password])
+    password = serializers.CharField(write_only=True)
 
     def validate_email(self, value):
         if User.objects.filter(username__iexact=value).exists():
             raise serializers.ValidationError("An account with this email already exists.")
         return value
+
+    def validate(self, attrs):
+        # Checked here, not on the field, so the password can be compared
+        # with the person's own name and email.
+        user = User(username=attrs["email"], email=attrs["email"], first_name=attrs["name"])
+        try:
+            validate_password(attrs["password"], user)
+        except DjangoValidationError as err:
+            raise serializers.ValidationError({"password": err.messages})
+        return attrs
 
     def create(self, validated_data):
         name = validated_data["name"]

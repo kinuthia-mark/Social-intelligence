@@ -37,6 +37,24 @@ class RegisterTests(APITestCase):
         self.assertEqual(res.status_code, 400)
         self.assertIn("email", res.data)
 
+    def test_weak_passwords_are_rejected(self):
+        weak = {
+            "too short": "k7#pQ",
+            "common": "password123",
+            "only numbers": "8301947265",
+            "same as the email": "janewanjiru",
+        }
+        for reason, password in weak.items():
+            with self.subTest(reason):
+                res = self.client.post(
+                    "/api/auth/register",
+                    {"name": "Jane", "email": "janewanjiru@example.com", "password": password},
+                    format="json",
+                )
+                self.assertEqual(res.status_code, 400)
+                self.assertIn("password", res.data)
+        self.assertFalse(User.objects.filter(email="janewanjiru@example.com").exists())
+
 
 class LoginTests(APITestCase):
     def setUp(self):
