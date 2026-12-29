@@ -19,7 +19,7 @@ The idea is similar to Brandwatch or Sprout Social, scaled down for a single tea
 - A **data assistant** that answers questions about sentiment, influencers, risks and platforms by querying the database, so its numbers always match the dashboards
 - JWT auth where the browser never sees a token: Next.js route handlers keep them in httpOnly cookies, and refresh tokens are rotated and blacklisted on logout
 - Every number on the dashboards is computed from about 10,000 mentions in the database, labelled by the same sentiment engine
-- 42 backend tests, 17 frontend tests (Vitest), a TypeScript check, a production build and a full Docker Compose run in CI on every push
+- 43 backend tests, 17 frontend tests (Vitest), a TypeScript check, a production build and a full Docker Compose run in CI on every push
 
 ---
 
@@ -453,6 +453,7 @@ cd backend
 The backend tests check that:
 
 - registering creates both the login account and the team profile, and refuses a duplicate email
+- sign-up rejects short, common, all-number and email-like passwords
 - login works with email and password and rejects a wrong password
 - the API only accepts the token from the `access_token` cookie, not from an `Authorization` header
 - logging out blacklists the refresh token so it cannot be used again
