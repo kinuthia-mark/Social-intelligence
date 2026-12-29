@@ -1,6 +1,7 @@
 node_modules
 .next
 backend
-docs
+docs/*
+!docs/screenshots
 .git
 .github

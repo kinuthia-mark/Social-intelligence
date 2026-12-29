@@ -1,199 +1,124 @@
 "use client";
 
 import { useState } from "react";
-import { PageContainer } from "@/components/layout/PageHeading";
-import { Card } from "@/components/ui/Card";
+import { PageContainer, PageHeading } from "@/components/layout/PageHeading";
+import { Meter, Section, intentText } from "@/components/ui/Data";
 import { Avatar } from "@/components/ui/Avatar";
-import { Skeleton } from "@/components/ui/misc";
-import { useAddCrisisEvent, useCrises, useUpdateCrisis } from "@/lib/queries";
+import { Field, Skeleton } from "@/components/ui/misc";
+import { useAddCrisisEvent, useCrises, useMe, useUpdateCrisis } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import type { Intent } from "@/lib/types";
 
-const intentColor: Record<Intent, string> = {
-  positive: "var(--color-positive)", warning: "var(--color-warning)",
-  critical: "var(--color-critical)", info: "var(--color-info)", neutral: "var(--color-neutral)",
-};
-
 export default function CrisisPage() {
   const { data } = useCrises();
-  const c = data?.[0];
+  const { data: me } = useMe();
   const updateCrisis = useUpdateCrisis();
   const addEvent = useAddCrisisEvent();
-  const [noteOpen, setNoteOpen] = useState(false);
-  const [noteText, setNoteText] = useState("");
+  const [note, setNote] = useState("");
 
-  if (!c) return <PageContainer><Skeleton className="h-96 rounded-[14px]" /></PageContainer>;
+  if (!data) return <PageContainer><Skeleton className="h-96" /></PageContainer>;
+  const c = data[0];
+  if (!c) return <PageContainer><PageHeading title="No open incidents." description="An incident appears here when a post is escalated." /></PageContainer>;
 
   const resolved = c.status === "resolved";
+  const log = (title: string, detail: string, tagIntent: Intent, tag = me?.name) =>
+    addEvent.mutate({ id: c.id, event: { title, detail, tag, tagIntent } });
 
+  // Log after the change is saved: two saves at once would overwrite each other.
   function escalate() {
-    if (!c) return;
-    updateCrisis.mutate({ id: c.id, patch: { score: Math.min(100, c.score + 10) } });
-    addEvent.mutate({ id: c.id, event: { title: "Escalated", detail: "Incident lead escalated the crisis score.", dot: "#ef4444", tag: "Ochiengs Moses", tagIntent: "critical" } });
+    updateCrisis.mutate({ id: c.id, patch: { score: Math.min(100, c.score + 10) } }, {
+      onSuccess: () => log("Escalated", "Incident lead escalated the crisis score.", "critical"),
+    });
   }
-
-  function startStrategy(title: string) {
-    if (!c) return;
-    addEvent.mutate({ id: c.id, event: { title: `Strategy started: ${title}`, detail: `"${title}" is now in progress.`, dot: "#6366f1", tag: "In progress", tagIntent: "info" } });
-  }
-
-  function submitNote() {
-    if (!c || !noteText.trim()) return;
-    addEvent.mutate({ id: c.id, event: { title: "Note added", detail: noteText.trim(), dot: "#64748b", tag: "Ochiengs Moses", tagIntent: "neutral" } });
-    setNoteText("");
-    setNoteOpen(false);
-  }
-
   function resolve() {
-    if (!c) return;
-    updateCrisis.mutate({ id: c.id, patch: { status: "resolved" } });
-    addEvent.mutate({ id: c.id, event: { title: "Incident resolved", detail: "Crisis marked as resolved.", dot: "#22c55e", tag: "Ochiengs Moses", tagIntent: "positive" } });
+    updateCrisis.mutate({ id: c.id, patch: { status: "resolved" } }, {
+      onSuccess: () => log("Incident resolved", "Crisis marked as resolved.", "positive"),
+    });
+  }
+  function submitNote(e: React.FormEvent) {
+    e.preventDefault();
+    if (!note.trim()) return;
+    log("Note added", note.trim(), "neutral");
+    setNote("");
   }
 
   return (
-    <PageContainer className="flex flex-col gap-3.5">
-      {/* banner */}
-      <div className="flex flex-wrap items-center gap-[18px] rounded-[14px] border border-[rgba(239,68,68,.32)] bg-[linear-gradient(100deg,rgba(239,68,68,.16),rgba(239,68,68,.04))] p-[18px_20px]">
-        <div className="grid h-11 w-11 place-items-center rounded-xl bg-[rgba(239,68,68,.2)] text-[20px] text-[var(--color-critical)]">◈</div>
-        <div>
-          <div className="flex items-center gap-2.5">
-            <span className="text-[17px] font-semibold">{resolved ? "Resolved incident" : "Active incident"} · {c.title}</span>
-            <span className="mono live-dot rounded-full bg-[var(--color-critical)] px-[9px] py-[3px] text-[10px] text-white">{resolved ? "RESOLVED" : "LIVE"} · {c.severity}</span>
-          </div>
-          <p className="mono mt-0.5 text-[12px] text-[var(--color-muted)]">
-            Opened {c.opened} · Owner: {c.owner} · {c.signals[2]?.value} amplifying · 2.8M reach exposed
-          </p>
+    <PageContainer>
+      <div className="flex flex-wrap items-start justify-between gap-x-12 gap-y-5">
+        <div className="min-w-0 flex-1 basis-[420px]">
+          <PageHeading
+            title={`${c.title}: ${resolved ? "resolved" : `opened ${c.opened}`}.`}
+            description={c.summary}
+            actions={
+              <>
+                <button type="button" onClick={resolve} disabled={resolved || updateCrisis.isPending} className="btn btn-main">{resolved ? "Resolved" : "Resolve incident"}</button>
+                <button type="button" onClick={escalate} disabled={resolved || c.score >= 100 || updateCrisis.isPending} className="btn btn-bad">Escalate</button>
+              </>
+            }
+          />
         </div>
-        <div className="ml-auto flex items-center gap-2.5">
-          <div className="text-right">
-            <div className="mono text-[26px] font-semibold text-[var(--color-critical)]">{c.score}</div>
-            <div className="text-[10px] text-[var(--color-faint)]">crisis score</div>
-          </div>
-          <button
-            onClick={escalate}
-            disabled={resolved || updateCrisis.isPending}
-            className="rounded-[9px] bg-[var(--color-critical)] px-4 py-2 text-[13px] font-medium text-white disabled:opacity-50"
-          >
-            Escalate
-          </button>
-        </div>
+        <dl className="w-full sm:w-[230px]">
+          <dt className="text-muted">Crisis score, {c.severity}</dt>
+          <dd className={cn("text-[64px] font-semibold leading-none tracking-[-0.04em]", !resolved && "text-bad")}>{c.score}</dd>
+          <dd className="mt-1 text-muted">out of 100, led by {c.owner}</dd>
+        </dl>
       </div>
 
-      <div className="grid grid-cols-1 gap-3.5 xl:grid-cols-[1fr_360px]">
-        {/* left: signals + timeline */}
-        <div className="flex min-w-0 flex-col gap-3.5">
-          <Card className="p-[16px_18px]">
-            <div className="mb-3.5 text-[13px] font-semibold">Early-warning signals</div>
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-              {c.signals.map((s) => (
-                <div key={s.label}>
-                  <div className="mb-[7px] flex items-baseline gap-2">
-                    <span className="text-[12px] text-[var(--color-muted)]">{s.label}</span>
-                    <span className="mono ml-auto text-[14px] font-semibold" style={{ color: intentColor[s.intent] }}>{s.value}</span>
-                  </div>
-                  <div className="mb-[5px] h-1.5 rounded bg-[var(--color-track)]">
-                    <div className="h-full rounded" style={{ width: `${s.pct}%`, background: intentColor[s.intent] }} />
-                  </div>
-                  <div className="mono text-[10px] text-[var(--color-faint)]">{s.sub}</div>
-                </div>
-              ))}
-            </div>
-          </Card>
-
-          <Card className="p-[16px_18px]">
-            <div className="mb-4 flex items-center">
-              <span className="text-[13px] font-semibold">Incident timeline</span>
-              <span className="ml-auto text-[11px] text-[var(--color-faint)]">{c.timeline.length} events</span>
-            </div>
-            {c.timeline.map((e, i) => (
-              <div key={e.id} className="flex gap-3.5">
-                <div className="flex flex-col items-center">
-                  <span className="mt-[3px] h-[11px] w-[11px] rounded-full" style={{ background: e.dot, boxShadow: `0 0 0 1px ${e.dot}` }} />
-                  {i < c.timeline.length - 1 && <span className="min-h-[18px] w-0.5 flex-1 bg-[var(--color-border)]" />}
-                </div>
-                <div className="flex-1 pb-[18px]">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="text-[13.5px] font-medium">{e.title}</span>
-                    <span className="mono text-[10px] text-[var(--color-faint)]">{e.day} · {e.time}</span>
-                    <span className="ml-auto rounded-[5px] bg-[var(--color-track)] px-2 py-0.5 text-[10px]" style={{ color: intentColor[e.tagIntent] }}>{e.tag}</span>
-                  </div>
-                  <p className="mt-1 text-[12.5px] leading-[1.5] text-[var(--color-muted)]">{e.detail}</p>
-                </div>
-              </div>
-            ))}
-          </Card>
+      <Section title="Warning signs" className="border-t pt-7">
+        <div className="grid gap-x-12 sm:grid-cols-2">
+          {c.signals.map((s) => <Meter key={s.label} label={s.label} value={s.value} width={s.pct} intent={s.intent} note={s.sub} />)}
         </div>
+      </Section>
 
-        {/* right: plan + war room */}
-        <div className="flex flex-col gap-3.5">
-          <Card className="p-[16px_18px]">
-            <div className="mb-3.5 flex items-center gap-2">
-              <span className="text-[var(--color-primary-ink)]">✦</span>
-              <span className="text-[13px] font-semibold">Recommended response plan</span>
-            </div>
-            <div className="space-y-2.5">
-              {c.strategies.map((s) => (
-                <div key={s.title} className="rounded-[11px] border border-[var(--color-border)] bg-[var(--color-canvas)] p-[13px]">
-                  <div className="mb-1.5 flex items-center gap-2">
-                    <span className="flex-1 text-[13px] font-medium">{s.title}</span>
-                    {s.recommended && <span className="rounded-[5px] bg-[var(--color-primary-soft)] px-[7px] py-0.5 text-[9px] text-[var(--color-primary-ink)]">RECOMMENDED</span>}
-                  </div>
-                  <p className="mb-2.5 text-[12px] leading-[1.45] text-[var(--color-muted)]">{s.desc}</p>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] text-[var(--color-faint)]">Impact: <span className="text-[var(--color-muted)]">{s.impact}</span></span>
-                    <button
-                      onClick={() => startStrategy(s.title)}
-                      disabled={resolved}
-                      className="ml-auto rounded-[7px] bg-[var(--color-primary)] px-3 py-1.5 text-[11px] font-medium text-white disabled:opacity-50"
-                    >
-                      Start →
-                    </button>
-                  </div>
+      <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr] lg:gap-14">
+        <Section title="What happened">
+          <ol className="border-t">
+            {c.timeline.map((e) => (
+              <li key={e.id} className="grid gap-x-5 border-b py-3.5 sm:grid-cols-[120px_1fr]">
+                <p className="text-sm leading-[22px] text-muted">{[e.day, e.time].filter(Boolean).join(", ")}</p>
+                <div>
+                  <p className="font-semibold">{e.title}</p>
+                  <p>{e.detail}</p>
+                  <p className={cn("text-sm", e.tagIntent === "critical" || e.tagIntent === "positive" ? intentText(e.tagIntent) : "text-muted")}>{e.tag}</p>
                 </div>
-              ))}
-            </div>
-          </Card>
+              </li>
+            ))}
+          </ol>
+          <form onSubmit={submitNote} className="mt-5 space-y-2">
+            <Field label="Add a note"><textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} className="input" /></Field>
+            <button type="submit" disabled={!note.trim() || addEvent.isPending} className="btn">Save note</button>
+          </form>
+        </Section>
 
-          <Card className="p-[16px_18px]">
-            <div className="mb-3.5 flex items-center">
-              <span className="text-[13px] font-semibold">War room</span>
-              <span className="mono ml-auto flex items-center gap-1.5 text-[10px] text-[var(--color-positive)]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-positive)]" /> {c.warRoom.length} active
-              </span>
-            </div>
-            <div className="space-y-[11px]">
-              {c.warRoom.map((m) => (
-                <div key={m.name} className="flex items-center gap-[11px]">
-                  <Avatar initials={m.initials} color={m.color} size="sm" />
-                  <div className="flex-1 leading-tight">
-                    <div className="text-[12.5px] font-medium">{m.name}</div>
-                    <div className="text-[10px] text-[var(--color-faint)]">{m.role}</div>
-                  </div>
-                  <span className="mono text-[10px] text-[var(--color-muted)]">{m.status}</span>
-                </div>
+        <div className="space-y-9">
+          <Section title="What to do next">
+            <ul className="border-t">
+              {c.strategies.map((s) => {
+                const started = c.timeline.some((e) => e.title === `Strategy started: ${s.title}`);
+                return (
+                  <li key={s.title} className="border-b py-4">
+                    <p className="font-semibold">{s.title}</p>
+                    <p>{s.desc}</p>
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm text-muted">{s.impact} impact{s.recommended && ", recommended first"}</span>
+                      <button type="button" aria-label={`Start: ${s.title}`} onClick={() => log(`Strategy started: ${s.title}`, `"${s.title}" is now in progress.`, "info", "In progress")} disabled={resolved || started || addEvent.isPending} className="btn">{started ? "Started" : "Start"}</button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </Section>
+          <Section title="People on this">
+            <ul className="border-t">
+              {c.warRoom.map((p) => (
+                <li key={p.name} className="flex items-center gap-3 border-b py-3">
+                  <Avatar initials={p.initials} />
+                  <span className="min-w-0 flex-1"><span className="block font-medium">{p.name}</span><span className="text-sm text-muted">{p.role}</span></span>
+                  <span className="text-sm text-muted">{p.status}</span>
+                </li>
               ))}
-            </div>
-            <div className="mt-3.5 border-t border-[var(--color-border)] pt-3.5">
-              {noteOpen && (
-                <div className="mb-2.5 flex flex-col gap-2">
-                  <textarea
-                    autoFocus
-                    value={noteText}
-                    onChange={(e) => setNoteText(e.target.value)}
-                    placeholder="Add a note for the war room…"
-                    className="h-[70px] w-full resize-none rounded-lg border border-[var(--color-border-strong)] bg-[var(--color-surface)] p-2.5 text-[12px] outline-none ring-focus"
-                  />
-                  <button onClick={submitNote} disabled={!noteText.trim() || addEvent.isPending} className="self-end rounded-lg bg-[var(--color-primary)] px-3 py-1.5 text-[11px] font-medium text-white disabled:opacity-50">Post note</button>
-                </div>
-              )}
-              <div className="flex gap-2">
-                <button onClick={() => setNoteOpen((v) => !v)} className="flex-1 rounded-lg border border-[var(--color-border)] py-2 text-[12px] text-[var(--color-muted)] hover:bg-[var(--color-subtle)]">Add note</button>
-                <button onClick={resolve} disabled={resolved || updateCrisis.isPending} className="flex-1 rounded-lg border border-[rgba(34,197,94,.4)] py-2 text-[12px] text-[var(--color-positive)] disabled:opacity-50">
-                  {resolved ? "Resolved" : "Resolve incident"}
-                </button>
-              </div>
-            </div>
-          </Card>
+            </ul>
+          </Section>
         </div>
       </div>
     </PageContainer>

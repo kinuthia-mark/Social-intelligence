@@ -28,9 +28,23 @@ from .serializers import (
 )
 
 
+def _days(request) -> int:
+    return analytics.RANGE_DAYS.get(request.query_params.get("range"), 7)
+
+
+class HeadlineView(APIView):
+    def get(self, request):
+        return Response(analytics.headline(days=_days(request)))
+
+
+class EngagementSummaryView(APIView):
+    def get(self, request):
+        return Response(analytics.engagement_summary(days=_days(request)))
+
+
 class KpisView(APIView):
     def get(self, request):
-        return Response(analytics.kpis())
+        return Response(analytics.kpis(days=_days(request)))
 
 
 class BrandHealthView(APIView):
@@ -57,12 +71,12 @@ class SentimentDistributionView(APIView):
 
 class PlatformBreakdownView(APIView):
     def get(self, request):
-        return Response(analytics.platform_breakdown())
+        return Response(analytics.platform_breakdown(days=_days(request)))
 
 
 class TrendsView(APIView):
     def get(self, request):
-        return Response(analytics.trends())
+        return Response(analytics.trends(days=_days(request)))
 
 
 class LiveFeedView(APIView):
@@ -160,8 +174,8 @@ def _analyse_text(text: str) -> dict:
                       "tone": ", ".join(e["k"] for e in a.emotions[:2]) or "Neutral"},
         "scores": [
             {"label": "Overall sentiment", "value": round((a.score + 1) * 50), "intent": positive_intent},
-            {"label": "Emotional intensity", "value": min(100, (a.positive + a.negative) * 2), "intent": "positive"},
-            {"label": "Topic clarity", "value": min(100, 40 + len(a.topics) * 10), "intent": "positive"},
+            {"label": "Emotional intensity", "value": min(100, (a.positive + a.negative) * 2), "intent": "neutral"},
+            {"label": "Topic clarity", "value": min(100, 40 + len(a.topics) * 10), "intent": "neutral"},
             {"label": "Risk exposure", "value": risk_level, "intent": "critical" if risk_level > 50 else "warning" if risk_level > 20 else "positive"},
         ],
         "positives": a.positive_phrases or ["no clearly positive wording"],
@@ -243,7 +257,7 @@ class CrisisViewSet(viewsets.ModelViewSet):
             "tagIntent": request.data.get("tagIntent", "info"),
         })
         crisis.timeline = timeline
-        crisis.save()
+        crisis.save(update_fields=["timeline"])  # never write back a score or status read earlier
         return Response(self.get_serializer(crisis).data)
 
 

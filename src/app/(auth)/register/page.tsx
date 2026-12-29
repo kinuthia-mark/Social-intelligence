@@ -3,12 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useForm, type FieldError } from "react-hook-form";
+import { useForm } from "react-hook-form";
+import { Field } from "@/components/ui/misc";
 import { useUI } from "@/lib/store";
 
-interface Form { name: string; company: string; email: string; password: string }
-
-const inputCls = "h-[42px] w-full rounded-[10px] border border-[var(--color-border-strong)] bg-[var(--color-surface)] px-3.5 text-[14px] outline-none ring-focus";
+interface Form { name: string; email: string; password: string }
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -21,7 +20,7 @@ export default function RegisterPage() {
     const res = await fetch("/api/auth/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: data.name, email: data.email, password: data.password }),
+      body: JSON.stringify(data),
     });
     if (res.ok) {
       router.push(landingScreen);
@@ -32,32 +31,16 @@ export default function RegisterPage() {
   }
 
   return (
-    <div>
-      <h1 className="text-[26px] font-semibold tracking-[-0.02em]">Request access</h1>
-      <p className="mt-2 text-[14px] text-[var(--color-muted)]">Start monitoring your brand in minutes.</p>
-
-      <form onSubmit={handleSubmit(onSubmit)} className="mt-7 flex flex-col gap-3.5">
-        <Field label="Full name" error={errors.name}><input className={inputCls} placeholder="Jane Doe" {...register("name", { required: true })} /></Field>
-        <Field label="Company" error={errors.company}><input className={inputCls} placeholder="Acme Inc." {...register("company", { required: true })} /></Field>
-        <Field label="Work email" error={errors.email}><input type="email" className={inputCls} placeholder="you@company.com" {...register("email", { required: true })} /></Field>
-        <Field label="Password" error={errors.password}><input type="password" className={inputCls} placeholder="At least 8 characters" {...register("password", { required: true, minLength: { value: 8, message: "Use at least 8 characters" } })} /></Field>
-        {error && <p className="text-[12.5px] text-[var(--color-critical)]">{error}</p>}
-        <button type="submit" disabled={isSubmitting} className="mt-2 rounded-[10px] bg-[var(--color-primary)] py-3 text-[14.5px] font-medium text-white hover:bg-[var(--color-primary-hover)] disabled:opacity-60">
-          {isSubmitting ? "Creating account…" : "Create account →"}
-        </button>
+    <>
+      <h1>Create an account</h1>
+      <form noValidate onSubmit={handleSubmit(onSubmit)} className="mt-7 space-y-4">
+        <Field label="Full name" error={errors.name?.message}><input autoComplete="name" className="input" {...register("name", { required: "Enter your name" })} /></Field>
+        <Field label="Email" error={errors.email?.message}><input type="email" autoComplete="email" className="input" {...register("email", { required: "Enter your email" })} /></Field>
+        <Field label="Password, at least 8 characters" error={errors.password?.message}><input type="password" autoComplete="new-password" className="input" {...register("password", { required: "Choose a password", minLength: { value: 8, message: "Use at least 8 characters" } })} /></Field>
+        {error && <p role="alert" className="text-bad">{error}</p>}
+        <button type="submit" disabled={isSubmitting} className="btn btn-main w-full">{isSubmitting ? "Creating your account" : "Create account"}</button>
       </form>
-
-      <p className="mt-[18px] text-center text-[13px] text-[var(--color-muted)]">Already have an account? <Link href="/login" className="text-[var(--color-primary-ink)]">Sign in</Link></p>
-    </div>
-  );
-}
-
-function Field({ label, error, children }: { label: string; error?: FieldError; children: React.ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-1.5 block text-[12px] text-[var(--color-muted)]">{label}</span>
-      {children}
-      {error ? <span className="mt-1 block text-[11px] text-[var(--color-critical)]">{error.message || "Required"}</span> : null}
-    </label>
+      <p className="mt-6 text-muted">Already have an account? <Link href="/login" className="link text-ink">Sign in</Link></p>
+    </>
   );
 }

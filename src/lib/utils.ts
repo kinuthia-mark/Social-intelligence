@@ -57,3 +57,12 @@ export function initials(name: string): string {
     .join("")
     .toUpperCase();
 }
+
+/** Turns an API delta into words: "+35.2%" -> "up 35.2%", "−13.5pt" -> "down 13.5 points". */
+export function inWords(delta: string): string {
+  const m = delta.match(/^([+\-−]?)([\d.]+)(%|pt)$/);
+  if (!m) return delta;
+  if (Number(m[2]) === 0) return "no change";
+  const unit = m[3] === "%" ? "%" : m[2] === "1" ? " point" : " points";
+  return `${m[1] === "-" || m[1] === "−" ? "down" : "up"} ${m[2]}${unit}`;
+}

@@ -22,7 +22,7 @@ describe("request", () => {
   it("returns the JSON body on success", async () => {
     fetchMock.mockResolvedValueOnce(json(200, [{ id: "mentions" }]));
     await expect(getKpis()).resolves.toEqual([{ id: "mentions" }]);
-    expect(urls()).toEqual(["/api/kpis"]);
+    expect(urls()).toEqual(["/api/kpis?range=7d"]);
   });
 
   it("refreshes the session once on 401 and retries the request", async () => {
@@ -31,7 +31,7 @@ describe("request", () => {
       .mockResolvedValueOnce(json(200, { ok: true }))    // /api/auth/refresh
       .mockResolvedValueOnce(json(200, [{ id: "reach" }])); // retry
     await expect(getKpis()).resolves.toEqual([{ id: "reach" }]);
-    expect(urls()).toEqual(["/api/kpis", "/api/auth/refresh", "/api/kpis"]);
+    expect(urls()).toEqual(["/api/kpis?range=7d", "/api/auth/refresh", "/api/kpis?range=7d"]);
   });
 
   it("shares one refresh between requests that fail at the same time", async () => {
@@ -54,7 +54,7 @@ describe("request", () => {
     fetchMock
       .mockResolvedValueOnce(json(401, {}))
       .mockResolvedValueOnce(json(401, {}));
-    await expect(getKpis()).rejects.toThrow("GET /kpis failed: 401");
+    await expect(getKpis()).rejects.toThrow("GET /kpis?range=7d failed: 401");
   });
 
   it("uses the API's error message when there is one", async () => {
