@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
+import { useForm, type FieldError } from "react-hook-form";
 import { useUI } from "@/lib/store";
 
 interface Form { name: string; company: string; email: string; password: string }
@@ -40,7 +40,7 @@ export default function RegisterPage() {
         <Field label="Full name" error={errors.name}><input className={inputCls} placeholder="Jane Doe" {...register("name", { required: true })} /></Field>
         <Field label="Company" error={errors.company}><input className={inputCls} placeholder="Acme Inc." {...register("company", { required: true })} /></Field>
         <Field label="Work email" error={errors.email}><input type="email" className={inputCls} placeholder="you@company.com" {...register("email", { required: true })} /></Field>
-        <Field label="Password" error={errors.password}><input type="password" className={inputCls} placeholder="At least 8 characters" {...register("password", { required: true, minLength: 8 })} /></Field>
+        <Field label="Password" error={errors.password}><input type="password" className={inputCls} placeholder="At least 8 characters" {...register("password", { required: true, minLength: { value: 8, message: "Use at least 8 characters" } })} /></Field>
         {error && <p className="text-[12.5px] text-[var(--color-critical)]">{error}</p>}
         <button type="submit" disabled={isSubmitting} className="mt-2 rounded-[10px] bg-[var(--color-primary)] py-3 text-[14.5px] font-medium text-white hover:bg-[var(--color-primary-hover)] disabled:opacity-60">
           {isSubmitting ? "Creating account…" : "Create account →"}
@@ -52,12 +52,12 @@ export default function RegisterPage() {
   );
 }
 
-function Field({ label, error, children }: { label: string; error?: unknown; children: React.ReactNode }) {
+function Field({ label, error, children }: { label: string; error?: FieldError; children: React.ReactNode }) {
   return (
     <label className="block">
       <span className="mb-1.5 block text-[12px] text-[var(--color-muted)]">{label}</span>
       {children}
-      {error ? <span className="mt-1 block text-[11px] text-[var(--color-critical)]">Required</span> : null}
+      {error ? <span className="mt-1 block text-[11px] text-[var(--color-critical)]">{error.message || "Required"}</span> : null}
     </label>
   );
 }
