@@ -106,9 +106,9 @@ LIVE_FEED = [
 ]
 
 REPORT_TYPES = [
-    {"title": "Daily summary", "desc": "Volume, sentiment & top mentions for the last 24h.", "meta": "Auto · 8:00 AM", "type": "daily"},
-    {"title": "Weekly performance", "desc": "Engagement, growth & platform breakdown.", "meta": "Auto · Mondays", "type": "weekly"},
-    {"title": "Monthly executive", "desc": "Brand health, KPIs & recommendations.", "meta": "Auto · 1st", "type": "monthly"},
+    {"title": "Daily summary", "desc": "Volume, sentiment & top mentions for the last 24h.", "meta": "Automatic, 8:00 AM", "type": "daily"},
+    {"title": "Weekly performance", "desc": "Engagement, growth & platform breakdown.", "meta": "Automatic, Mondays", "type": "weekly"},
+    {"title": "Monthly executive", "desc": "Brand health, KPIs & recommendations.", "meta": "Automatic, 1st", "type": "monthly"},
     {"title": "Campaign report", "desc": "Full analysis scoped to a campaign or hashtag.", "meta": "On demand", "type": "campaign"},
 ]
 

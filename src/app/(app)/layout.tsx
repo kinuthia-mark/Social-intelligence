@@ -14,7 +14,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen">
       <Sidebar mobileOpen={mobileOpen} onMobileClose={() => setMobileOpen(false)} />
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col bg-surface">
         <Topbar onMenu={() => setMobileOpen(true)} />
         <main className={cn("min-w-0 flex-1", density === "compact" && "density-compact")}>{children}</main>
       </div>

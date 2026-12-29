@@ -43,8 +43,8 @@ def _risk_terms(text: str) -> tuple:
     return tuple(analyze(text).risks)
 
 PLATFORM_NAMES = {
-    "twitter": "X / Twitter", "instagram": "Instagram", "tiktok": "TikTok",
-    "reddit": "Reddit", "linkedin": "LinkedIn", "news": "News / Web", "youtube": "YouTube",
+    "twitter": "X", "instagram": "Instagram", "tiktok": "TikTok",
+    "reddit": "Reddit", "linkedin": "LinkedIn", "news": "News", "youtube": "YouTube",
 }
 
 
@@ -77,7 +77,7 @@ def sentiment_summary() -> dict:
             {"t": "Top driver", "v": driver, "s": f"{topics[driver] if topics else 0} positive posts", "intent": "positive"},
             {"t": "Negative", "v": f"{_pct(neg, total)}%", "s": f"{neg:,} of {total:,} mentions", "intent": "warning" if neg else "positive"},
         ],
-        "sources": [f"Mentions · {scope}"],
+        "sources": [f"Mentions, {scope}"],
     }
 
 
@@ -97,10 +97,10 @@ def influencers() -> dict:
     return {
         "content": content,
         "cards": [
-            {"t": i.handle, "v": i.reach, "s": f"reach · {i.sentiment}", "intent": "critical" if i.sentiment == "negative" else "positive"}
+            {"t": i.handle, "v": i.reach, "s": f"reach, {i.sentiment}", "intent": "critical" if i.sentiment == "negative" else "positive"}
             for i in top
         ],
-        "sources": ["Analytics · Influencer impact"],
+        "sources": ["Analytics, creators"],
     }
 
 
@@ -116,7 +116,7 @@ def risks() -> dict:
         return {
             "content": "No risk terms (recall, contamination, lawsuit, unsafe and similar) appear in current mentions, and there is no active incident.",
             "cards": [{"t": "Risk", "v": "Low", "s": "nothing flagged", "intent": "positive"}],
-            "sources": ["Mentions", "Crisis Center"],
+            "sources": ["Mentions", "Crisis"],
         }
 
     n = len(flagged)
@@ -129,9 +129,9 @@ def risks() -> dict:
         "content": " ".join(parts),
         "cards": [
             {"t": f"\"{t}\"", "v": f"{c:,}", "s": "mentions", "intent": "critical"} for t, c in terms.most_common(3)
-        ] or [{"t": "Open incident", "v": crisis.title if crisis else "-", "s": "Crisis Center", "intent": "critical"}],
-        "sources": ["Mentions · risk scan", "Crisis Center"],
-        "action": {"label": "Open Crisis Center", "href": "/crisis"},
+        ] or [{"t": "Open incident", "v": crisis.title if crisis else "-", "s": "Crisis", "intent": "critical"}],
+        "sources": ["Mentions, risk scan", "Crisis"],
+        "action": {"label": "Open the incident", "href": "/crisis"},
     }
 
 
@@ -155,7 +155,7 @@ def platforms() -> dict:
              "intent": "warning" if neg_by_platform.get(p, 0) > c * 0.2 else "positive"}
             for p, c in by_platform.most_common(3)
         ],
-        "sources": [f"Mentions · by platform, {scope}"],
+        "sources": [f"Mentions by platform, {scope}"],
     }
 
 
@@ -172,7 +172,7 @@ def engagement_tips() -> dict:
             {"t": "Unassigned", "v": str(unanswered), "s": "mentions", "intent": "warning" if unanswered else "positive"},
             {"t": "Positive to amplify", "v": str(positive_new), "s": "reply or reshare", "intent": "positive"},
         ],
-        "sources": ["Mentions · status = new"],
+        "sources": ["Mentions, not yet assigned"],
     }
 
 

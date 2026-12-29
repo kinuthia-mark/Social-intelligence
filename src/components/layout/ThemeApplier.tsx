@@ -3,11 +3,13 @@
 import { useEffect } from "react";
 import { useUI } from "@/lib/store";
 
+/** Loads saved preferences after hydration, so server and browser HTML match. */
 export function ThemeApplier() {
-  const theme = useUI((s) => s.theme);
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    document.documentElement.style.colorScheme = theme;
-  }, [theme]);
+    void useUI.persist.rehydrate();
+    const apply = () => { document.documentElement.dataset.theme = useUI.getState().theme; };
+    apply();
+    return useUI.subscribe(apply);
+  }, []);
   return null;
 }

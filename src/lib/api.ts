@@ -5,9 +5,9 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import type {
-  Kpi, BrandHealth, Mention, SeriesPoint, Alert, AlertRule, Report, ReportType, ScheduledReport,
+  Kpi, Headline, Mention, SeriesPoint, Alert, AlertRule, Report, ReportType, ScheduledReport,
   Crisis, CrisisEvent, ChatMessage, PostAnalysis, TeamUser, Integration, AuditLog, Influencer, DateRange,
-  SentimentSlice, PlatformStat, Trend, LiveFeedItem, Hashtag, SentimentBar, PlatformComparisonRow,
+  EngagementSummary, PlatformStat, Trend, Post, Hashtag, SentimentBar, PlatformComparisonRow,
 } from "@/lib/types";
 
 // Same-origin by default — next.config.mjs rewrites /api/* to the Django
@@ -55,19 +55,19 @@ const postJson = <T>(path: string, body: unknown) => request<T>(path, jsonInit("
 const patchJson = <T>(path: string, body: unknown) => request<T>(path, jsonInit("PATCH", body));
 
 /* Overview */
-export const getKpis = (): Promise<Kpi[]> => getJson("/kpis");
-export const getBrandHealth = (): Promise<BrandHealth> => getJson("/brand-health");
+export const getHeadline = (range: DateRange = "7d") => getJson<Headline>(`/headline?range=${range}`);
+export const getKpis = (range: DateRange = "7d") => getJson<Kpi[]>(`/kpis?range=${range}`);
 export const getMentionVolume = (range: DateRange = "7d") => getJson<SeriesPoint[]>(`/mention-volume?range=${range}`);
-export const getSentimentDistribution = () => getJson<SentimentSlice[]>("/sentiment-distribution");
-export const getPlatformBreakdown = () => getJson<PlatformStat[]>("/platform-breakdown");
-export const getTrends = () => getJson<Trend[]>("/trends");
-export const getLiveFeed = () => getJson<LiveFeedItem[]>("/live-feed");
+export const getPlatformBreakdown = (range: DateRange = "7d") => getJson<PlatformStat[]>(`/platform-breakdown?range=${range}`);
+export const getTrends = (range: DateRange = "7d") => getJson<Trend[]>(`/trends?range=${range}`);
+export const getLiveFeed = () => getJson<Post[]>("/live-feed");
 
 /* Analytics */
 export const getHashtags = () => getJson<Hashtag[]>("/hashtags");
 export const getSentimentBars = () => getJson<SentimentBar[]>("/sentiment-bars");
 export const getPlatformComparison = () => getJson<PlatformComparisonRow[]>("/platform-comparison");
 export const getInfluencers = (): Promise<Influencer[]> => getJson("/influencers");
+export const getEngagementSummary = (range: DateRange = "7d") => getJson<EngagementSummary>(`/engagement-summary?range=${range}`);
 export const getEngagementSeries = (range: DateRange = "7d") => getJson<SeriesPoint[]>(`/engagement-series?range=${range}`);
 
 /* Mentions */

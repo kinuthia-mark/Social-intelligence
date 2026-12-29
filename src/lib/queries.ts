@@ -3,26 +3,26 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import * as api from "@/lib/api";
 import { useUI } from "@/lib/store";
-import type { AlertRule, Integration, Mention, Report, ScheduledReport, TeamUser } from "@/lib/types";
+import type { AlertRule, DateRange, Integration, Mention, Report, ScheduledReport, TeamUser } from "@/lib/types";
 
-export const useKpis = () => useQuery({ queryKey: ["kpis"], queryFn: api.getKpis });
-export const useBrandHealth = () => useQuery({ queryKey: ["health"], queryFn: api.getBrandHealth });
-export function useMentionVolume() {
+// Queries that follow the 7 or 30 day switch refetch when it changes.
+function useRanged<T>(key: string, fetcher: (range: DateRange) => Promise<T>) {
   const range = useUI((s) => s.range);
-  return useQuery({ queryKey: ["volume", range], queryFn: () => api.getMentionVolume(range) });
+  return useQuery({ queryKey: [key, range], queryFn: () => fetcher(range) });
 }
-export const useSentiment = () => useQuery({ queryKey: ["sentiment"], queryFn: api.getSentimentDistribution });
-export const usePlatformBreakdown = () => useQuery({ queryKey: ["platforms"], queryFn: api.getPlatformBreakdown });
-export const useTrends = () => useQuery({ queryKey: ["trends"], queryFn: api.getTrends });
+
+export const useHeadline = () => useRanged("headline", api.getHeadline);
+export const useKpis = () => useRanged("kpis", api.getKpis);
+export const useMentionVolume = () => useRanged("volume", api.getMentionVolume);
+export const usePlatformBreakdown = () => useRanged("platforms", api.getPlatformBreakdown);
+export const useTrends = () => useRanged("trends", api.getTrends);
+export const useEngagementSeries = () => useRanged("engagement", api.getEngagementSeries);
+export const useEngagementSummary = () => useRanged("engagementsummary", api.getEngagementSummary);
 export const useLiveFeed = () => useQuery({ queryKey: ["livefeed"], queryFn: api.getLiveFeed });
 export const useHashtags = () => useQuery({ queryKey: ["hashtags"], queryFn: api.getHashtags });
 export const useSentimentBars = () => useQuery({ queryKey: ["sentbars"], queryFn: api.getSentimentBars });
 export const usePlatformComparison = () => useQuery({ queryKey: ["platcomp"], queryFn: api.getPlatformComparison });
 export const useInfluencers = () => useQuery({ queryKey: ["influencers"], queryFn: api.getInfluencers });
-export function useEngagementSeries() {
-  const range = useUI((s) => s.range);
-  return useQuery({ queryKey: ["engagement", range], queryFn: () => api.getEngagementSeries(range) });
-}
 
 /* Mentions */
 export const useMentions = () => useQuery({ queryKey: ["mentions"], queryFn: api.getMentions });

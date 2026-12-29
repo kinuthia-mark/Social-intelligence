@@ -13,6 +13,8 @@ router.register(r"reports", views.ReportViewSet, basename="reports")
 router.register(r"scheduled-reports", views.ScheduledReportViewSet, basename="scheduled-reports")
 
 urlpatterns = [
+    path("headline", views.HeadlineView.as_view()),
+    path("engagement-summary", views.EngagementSummaryView.as_view()),
     path("kpis", views.KpisView.as_view()),
     path("brand-health", views.BrandHealthView.as_view()),
     path("mention-volume", views.MentionVolumeView.as_view()),

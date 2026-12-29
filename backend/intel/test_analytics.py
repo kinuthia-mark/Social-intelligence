@@ -21,6 +21,8 @@ class EmptyDatabaseTests(TestCase):
         self.assertEqual(analytics.trends(NOW), [])
         self.assertEqual(len(analytics.sentiment_bars(NOW)), 14)
         self.assertEqual(analytics.live_feed(NOW), [])
+        self.assertEqual(analytics.headline(NOW)["title"], "No posts yet.")
+        self.assertEqual(analytics.engagement_summary(NOW)["top"], [])
 
 
 class SeededHistoryTests(TestCase):
@@ -73,11 +75,61 @@ class SeededHistoryTests(TestCase):
     def test_live_feed_is_newest_first(self):
         feed = analytics.live_feed(NOW)
         newest = MentionEvent.objects.filter(created_at__lte=NOW).order_by("-created_at").first()
-        self.assertEqual(feed[0]["text"], f'"{newest.text}"')
+        self.assertEqual(feed[0]["text"], newest.text)
+
+    def test_kpis_follow_the_chosen_range(self):
+        month = MentionEvent.objects.filter(created_at__gt=NOW - timedelta(days=30), created_at__lte=NOW).count()
+        self.assertEqual(analytics.kpis(NOW, days=30)[0]["value"], analytics.compact(month))
+
+    def test_headline_names_the_rumour_and_matches_the_chart(self):
+        series = analytics.mention_volume("7d", NOW)
+        peak = max(range(1, 7), key=lambda i: series[i]["negative"] - series[i - 1]["negative"])
+        head = analytics.headline(NOW)
+        self.assertEqual(head["tone"], "critical")
+        self.assertIn(f"from {series[peak - 1]['negative']} to {series[peak]['negative']} on ", head["title"])
+        self.assertIn("mostly about #VelaRecall", head["title"])
+        self.assertIn("mostly about #VelaRecall", analytics.headline(NOW, days=30)["title"])
+
+    def test_engagement_summary_matches_the_database(self):
+        summary = analytics.engagement_summary(NOW)
+        self.assertEqual(summary["total"], analytics.compact(sum(self.week().values_list("engagement", flat=True))))
+        best = self.week().order_by("-engagement").first()
+        self.assertEqual(summary["top"][0]["text"], best.text)
 
     def test_health_score_bounds(self):
         self.assertEqual(analytics.health_score({"positive": 100, "response": 100, "negative": 0}), 100)
         self.assertEqual(analytics.health_score({"positive": 0, "response": 0, "negative": 100}), 0)
+
+
+class HeadlineTests(TestCase):
+    def posts(self, day: int, sentiment: str, count: int, tags=()):
+        MentionEvent.objects.bulk_create(MentionEvent(
+            created_at=NOW - timedelta(days=day, hours=1), platform="news", text="post", sentiment=sentiment,
+            hashtags=list(tags), reach=100, engagement=5) for _ in range(count))
+
+    def test_quiet_week(self):
+        for day in range(14):
+            self.posts(day, "positive", 8)
+            self.posts(day, "negative", 2)
+        self.assertEqual(analytics.headline(NOW)["title"], "Nothing unusual in the last 7 days.")
+
+    def test_a_small_rise_is_not_a_jump(self):
+        for day in range(14):
+            self.posts(day, "positive", 40)
+            self.posts(day, "negative", 9 if day == 0 else 1)
+        self.assertEqual(analytics.headline(NOW)["tone"], "neutral")
+
+    def test_no_cause_is_named_without_a_shared_hashtag(self):
+        self.posts(3, "negative", 2)
+        self.posts(2, "negative", 30)
+        self.posts(2, "negative", 5, ["#Other"])
+        self.assertEqual(analytics.headline(NOW)["title"], "Negative posts jumped from 2 to 35 on 10 June.")
+
+    def test_positive_shift(self):
+        for day in range(14):
+            self.posts(day, "positive", 9 if day < 7 else 5)
+            self.posts(day, "neutral", 1 if day < 7 else 5)
+        self.assertEqual(analytics.headline(NOW)["title"], "Positive posts are up 40 points on the 7 days before.")
 
 
 class FormattingTests(TestCase):

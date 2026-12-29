@@ -8,11 +8,11 @@ type Theme = "dark" | "light";
 export type Density = "comfortable" | "compact";
 
 export const NOTIFICATION_PREFS = [
-  { key: "critical", label: "Critical alerts (crisis, recall)", sub: "In-app · SMS · Email" },
-  { key: "sentiment", label: "Sentiment shifts", sub: "In-app · Email" },
+  { key: "critical", label: "Critical alerts (crisis, recall)", sub: "In-app, SMS, Email" },
+  { key: "sentiment", label: "Sentiment shifts", sub: "In-app, Email" },
   { key: "viral", label: "Viral post detection", sub: "In-app" },
-  { key: "digest", label: "Weekly digest", sub: "Email · Mondays" },
-  { key: "assignments", label: "Assignments & mentions of me", sub: "In-app · Email" },
+  { key: "digest", label: "Weekly digest", sub: "Email, Mondays" },
+  { key: "assignments", label: "Assignments and mentions of me", sub: "In-app, Email" },
   { key: "product", label: "Product updates", sub: "Email" },
 ] as const;
 
@@ -20,7 +20,7 @@ export const LANDING_SCREENS: { value: string; label: string }[] = [
   { value: "/dashboard", label: "Overview" },
   { value: "/mentions", label: "Mentions" },
   { value: "/analytics", label: "Analytics" },
-  { value: "/crisis", label: "Crisis Center" },
+  { value: "/crisis", label: "Crisis" },
   { value: "/alerts", label: "Alerts" },
 ];
 
@@ -44,7 +44,7 @@ interface UIState {
 export const useUI = create<UIState>()(
   persist(
     (set) => ({
-      theme: "dark",
+      theme: "light",
       toggleTheme: () => set((s) => ({ theme: s.theme === "dark" ? "light" : "dark" })),
       setTheme: (theme) => set({ theme }),
       range: "7d",
@@ -61,15 +61,10 @@ export const useUI = create<UIState>()(
     }),
     {
       name: "socialnet-ui-prefs",
-      partialize: (s) => ({ density: s.density, landingScreen: s.landingScreen, notificationPrefs: s.notificationPrefs }),
+      skipHydration: true, // ThemeApplier loads it once the page has hydrated
+      partialize: (s) => ({ theme: s.theme, density: s.density, landingScreen: s.landingScreen, notificationPrefs: s.notificationPrefs }),
     },
   ),
 );
 
-export const RANGE_LABELS: Record<DateRange, string> = {
-  today: "24h",
-  "7d": "7d",
-  "30d": "30d",
-  "90d": "90d",
-  custom: "Custom",
-};
+export const RANGE_LABELS: Record<DateRange, string> = { "7d": "7 days", "30d": "30 days" };

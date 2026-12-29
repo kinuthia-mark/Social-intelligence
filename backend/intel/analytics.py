@@ -16,15 +16,11 @@ from django.utils import timezone
 
 from .models import MentionEvent
 
-RANGE_DAYS = {"today": 7, "7d": 7, "30d": 30, "90d": 90, "custom": 30}
+RANGE_DAYS = {"7d": 7, "30d": 30, "90d": 90}
 
 PLATFORM_LABELS = {
-    "twitter": "X / Twitter", "instagram": "Instagram", "tiktok": "TikTok",
-    "reddit": "Reddit", "news": "News / Web",
-}
-PLATFORM_COLORS = {
-    "twitter": "#6366f1", "instagram": "#a855f7", "tiktok": "#22d3ee",
-    "reddit": "#f97316", "news": "#64748b",
+    "twitter": "X", "instagram": "Instagram", "tiktok": "TikTok",
+    "reddit": "Reddit", "news": "News",
 }
 
 
@@ -106,8 +102,8 @@ def _label(day) -> str:
 
 # --- endpoints -----------------------------------------------------------------
 
-def kpis(now: datetime | None = None) -> list[dict]:
-    this, last = _stats(_window(7, 0, now)), _stats(_window(7, 7, now))
+def kpis(now: datetime | None = None, days: int = 7) -> list[dict]:
+    this, last = _stats(_window(days, 0, now)), _stats(_window(days, days, now))
     daily = _daily(10, now)
 
     def spark(key):
@@ -129,19 +125,19 @@ def kpis(now: datetime | None = None) -> list[dict]:
         response_spark.append(_stats(_window(1, i, now))["response"])
 
     return [
-        {"id": "mentions", "label": "Mentions (7d)", "value": compact(this["mentions"]),
+        {"id": "mentions", "label": "Mentions", "value": compact(this["mentions"]),
          "delta": pct_change(this["mentions"], last["mentions"]), "intent": intent(this["mentions"] >= last["mentions"]),
          "spark": spark("mentions")},
-        {"id": "reach", "label": "Est. reach (7d)", "value": compact(this["reach"]),
+        {"id": "reach", "label": "Estimated reach", "value": compact(this["reach"]),
          "delta": pct_change(this["reach"], last["reach"]), "intent": intent(this["reach"] >= last["reach"]),
          "spark": spark("reach")},
         {"id": "engagement", "label": "Engagement", "value": f"{this['engagement_rate']:g}%",
          "delta": pt_change(this["engagement_rate"], last["engagement_rate"]),
          "intent": intent(this["engagement_rate"] >= last["engagement_rate"]), "spark": spark("engagement")},
-        {"id": "positive", "label": "Positive sent.", "value": f"{round(this['positive'])}%",
+        {"id": "positive", "label": "Positive posts", "value": f"{round(this['positive'])}%",
          "delta": pt_change(this["positive"], last["positive"]), "intent": intent(this["positive"] >= last["positive"]),
          "spark": spark("positive")},
-        {"id": "response", "label": "Response rate", "value": f"{round(this['response'])}%",
+        {"id": "response", "label": "Replied to", "value": f"{round(this['response'])}%",
          "delta": pt_change(this["response"], last["response"]), "intent": intent(this["response"] >= last["response"]),
          "spark": response_spark},
     ]
@@ -200,10 +196,10 @@ def sentiment_distribution(now: datetime | None = None) -> list[dict]:
     ]
 
 
-def platform_breakdown(now: datetime | None = None) -> list[dict]:
-    counts = Counter(_window(30, 0, now).values_list("platform", flat=True))
+def platform_breakdown(now: datetime | None = None, days: int = 30) -> list[dict]:
+    counts = Counter(_window(days, 0, now).values_list("platform", flat=True))
     total = sum(counts.values())
-    return [{"platform": PLATFORM_LABELS.get(p, p), "mentions": round(share(n, total)), "color": PLATFORM_COLORS.get(p, "#64748b")}
+    return [{"platform": PLATFORM_LABELS.get(p, p), "mentions": round(share(n, total))}
             for p, n in counts.most_common()]
 
 
@@ -211,7 +207,7 @@ def platform_comparison(now: datetime | None = None) -> list[dict]:
     qs = _window(30, 0, now).values("platform").annotate(n=Count("id"), e=Sum("engagement"))
     total_n = sum(r["n"] for r in qs) or 1
     total_e = sum(r["e"] or 0 for r in qs) or 1
-    rows = [{"platform": PLATFORM_LABELS.get(r["platform"], r["platform"]).replace(" / Web", ""),
+    rows = [{"platform": PLATFORM_LABELS.get(r["platform"], r["platform"]),
              "mentions": round(100 * r["n"] / total_n), "engagement": round(100 * (r["e"] or 0) / total_e)} for r in qs]
     return sorted(rows, key=lambda r: -r["mentions"])
 
@@ -243,9 +239,9 @@ def hashtags(now: datetime | None = None) -> list[dict]:
     return out
 
 
-def trends(now: datetime | None = None) -> list[dict]:
-    """Hashtags ranked by this week's volume, with the change on last week."""
-    this, last = _hashtag_counts(7, 0, now), _hashtag_counts(7, 7, now)
+def trends(now: datetime | None = None, days: int = 7) -> list[dict]:
+    """Hashtags ranked by volume, with the change on the period before."""
+    this, last = _hashtag_counts(days, 0, now), _hashtag_counts(days, days, now)
     out = []
     for i, (tag, n) in enumerate(this.most_common(4), start=1):
         risky = "recall" in tag.lower()
@@ -268,17 +264,83 @@ def sentiment_bars(now: datetime | None = None) -> list[dict]:
 def _ago(then: datetime, now: datetime) -> str:
     minutes = int((now - then).total_seconds() // 60)
     if minutes < 60:
-        return f"{max(minutes, 1)}m"
-    if minutes < 1440:
-        return f"{minutes // 60}h"
-    return f"{minutes // 1440}d"
+        n, unit = max(minutes, 1), "minute"
+    elif minutes < 1440:
+        n, unit = minutes // 60, "hour"
+    else:
+        n, unit = minutes // 1440, "day"
+    return f"{n} {unit}{'' if n == 1 else 's'} ago"
+
+
+def _post(e: MentionEvent, now: datetime) -> dict:
+    return {"platform": PLATFORM_LABELS.get(e.platform, e.platform), "text": e.text, "sentiment": e.sentiment,
+            "ago": _ago(e.created_at, now), "reach": compact(e.reach), "engagement": compact(e.engagement),
+            "rate": share(e.engagement, e.reach)}
 
 
 def live_feed(now: datetime | None = None, limit: int = 5) -> list[dict]:
     now = now or timezone.now()
-    return [
-        {"platform": e.platform, "text": f"\"{e.text}\"",
-         "meta": f"{PLATFORM_LABELS.get(e.platform, e.platform)} · {compact(e.reach)} reach · {_ago(e.created_at, now)}",
-         "sentiment": e.sentiment}
-        for e in MentionEvent.objects.filter(created_at__lte=now).order_by("-created_at")[:limit]
+    return [_post(e, now) for e in MentionEvent.objects.filter(created_at__lte=now).order_by("-created_at")[:limit]]
+
+
+def engagement_summary(now: datetime | None = None, days: int = 7) -> dict:
+    """Totals, the split by platform and the best posts for the engagement screen."""
+    now = now or timezone.now()
+    this, last = _window(days, 0, now), _window(days, days, now)
+    total = this.aggregate(e=Sum("engagement"))["e"] or 0
+    before = last.aggregate(e=Sum("engagement"))["e"] or 0
+    stats, stats_before = _stats(this), _stats(last)
+    platforms = [
+        {"platform": PLATFORM_LABELS.get(r["platform"], r["platform"]), "total": compact(r["e"]),
+         "share": round(share(r["e"], total)), "perPost": compact(r["e"] / r["n"])}
+        for r in this.values("platform").annotate(e=Sum("engagement"), n=Count("id")).order_by("-e")
     ]
+    return {
+        "total": compact(total), "totalDelta": pct_change(total, before),
+        "rate": f"{stats['engagement_rate']:g}%", "rateDelta": pt_change(stats["engagement_rate"], stats_before["engagement_rate"]),
+        "response": f"{round(stats['response'])}%", "responseDelta": pt_change(stats["response"], stats_before["response"]),
+        "platforms": platforms,
+        "top": [_post(e, now) for e in this.order_by("-engagement")[:5]],
+    }
+
+
+def _headline_jump(daily: list[dict]) -> tuple[dict, dict] | None:
+    """The day negative posts rose most, if they at least doubled and rose by 10 or more."""
+    pairs = [(a, b) for a, b in zip(daily, daily[1:])
+             if b["negative"] >= 2 * a["negative"] and b["negative"] - a["negative"] >= 10]
+    return max(pairs, key=lambda p: p[1]["negative"] - p[0]["negative"], default=None)
+
+
+def headline(now: datetime | None = None, days: int = 7) -> dict:
+    """The one or two sentences that open the overview, most urgent news first."""
+    this, last = _stats(_window(days, 0, now)), _stats(_window(days, days, now))
+    if not this["mentions"]:
+        return {"tone": "neutral", "title": "No posts yet.", "detail": "Posts appear here once a platform is connected."}
+
+    week, week_before = health_score(_stats(_window(7, 0, now))), health_score(_stats(_window(7, 7, now)))
+    move = f"{'up' if week > week_before else 'down'} {abs(week - week_before)}" if week != week_before else "the same as last week"
+    health = f"Brand health is {week} out of 100, {move}{' this week' if week != week_before else ''}."
+
+    daily = _daily(days, now)
+    jump = _headline_jump(daily)
+    if jump:
+        before, after = jump
+        title = f"Negative posts jumped from {before['negative']} to {after['negative']} on {after['day'].day} {after['day']:%B}"
+        since = days - daily.index(after)
+        tags = Counter(t for row in _window(since, 0, now).filter(sentiment="negative").values_list("hashtags", flat=True) for t in row)
+        tag, tagged = tags.most_common(1)[0] if tags else ("", 0)
+        # Name a cause only when it covers at least half of the negative posts.
+        if tagged * 2 >= sum(d["negative"] for d in daily[-since:]):
+            used, used_before = _hashtag_counts(days, 0, now)[tag], _hashtag_counts(days, days, now)[tag]
+            was = f"up from {used_before:,}" if used_before else "none"
+            return {"tone": "critical", "title": f"{title}, mostly about {tag}.",
+                    "detail": f"{used:,} posts used {tag} in the last {days} days, {was} in the {days} days before. {health}"}
+        return {"tone": "critical", "title": f"{title}.", "detail": health}
+
+    shift = round(this["positive"] - last["positive"])
+    if last["mentions"] and abs(shift) >= 5:
+        return {"tone": "positive" if shift > 0 else "critical",
+                "title": f"Positive posts are {'up' if shift > 0 else 'down'} {abs(shift)} points on the {days} days before.",
+                "detail": f"{round(this['positive'])}% of {this['mentions']:,} posts were positive. {health}"}
+    return {"tone": "neutral", "title": f"Nothing unusual in the last {days} days.",
+            "detail": f"{round(this['positive'])}% of {this['mentions']:,} posts were positive and {round(this['negative'])}% negative. {health}"}

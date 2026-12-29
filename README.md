@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/kinuthia-mark/Social-intelligence/actions/workflows/ci.yml/badge.svg)](https://github.com/kinuthia-mark/Social-intelligence/actions/workflows/ci.yml)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
-![Django](https://img.shields.io/badge/Django-5.1-092E20?logo=django&logoColor=white)
+![Django](https://img.shields.io/badge/Django-5.2-092E20?logo=django&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 
@@ -14,32 +14,34 @@ The idea is similar to Brandwatch or Sprout Social, scaled down for a single tea
 
 **Highlights**
 
-- 14 screens with a dark, data-dense design, a command palette (Ctrl+K) and a mobile layout
+- 14 screens in one plain design: teal means positive, red means negative or urgent, and nothing else is coloured. Light and dark themes, a phone layout, and Ctrl+K search
+- The overview opens with a **sentence written from the data**, such as "Negative posts jumped from 16 to 100 on 27 December, mostly about #VelaRecall." It names a cause only when one hashtag covers at least half of the negative posts, and says so when nothing unusual happened
 - A **sentiment and risk engine** written from scratch (`backend/intel/sentiment.py`): paste any post and get a sentiment split, emotions, topics, risk terms and recommended actions. It handles negation ("not good"), intensifiers, shouting and emoji, and needs no API key
 - A **data assistant** that answers questions about sentiment, influencers, risks and platforms by querying the database, so its numbers always match the dashboards
 - JWT auth where the browser never sees a token: Next.js route handlers keep them in httpOnly cookies, and refresh tokens are rotated and blacklisted on logout
-- Every number on the dashboards is computed from about 10,000 mentions in the database, labelled by the same sentiment engine
-- 43 backend tests, 17 frontend tests (Vitest), a TypeScript check, a production build and a full Docker Compose run in CI on every push
+- The overview, engagement and analytics figures are computed from about 10,000 mentions in the database, labelled by the same sentiment engine. The inbox posts, alerts, creators and the recall incident are hand-written demo records
+- 50 backend tests, 19 frontend tests (Vitest), a TypeScript check, a production build and a full Docker Compose run in CI on every push
 
 ---
 
 ## Screenshots
 
-| Mentions inbox with detail panel | Crisis command centre |
+| Mentions | Crisis |
 |---|---|
-| ![Mentions inbox](docs/screenshots/mention-detail.png) | ![Crisis centre](docs/screenshots/crisis.png) |
-| **Post analysis of pasted text** | **Data assistant** |
-| ![Post analysis](docs/screenshots/post-analysis-text.png) | ![Assistant](docs/screenshots/assistant.png) |
+| ![Mentions inbox](docs/screenshots/mentions.png) | ![Crisis centre](docs/screenshots/crisis.png) |
+| **Check a post** | **Ask the data** |
+| ![Post analysis](docs/screenshots/post-analysis.png) | ![Assistant](docs/screenshots/assistant.png) |
 | **Analytics** | **Landing page** |
 | ![Analytics](docs/screenshots/analytics.png) | ![Landing page](docs/screenshots/landing.png) |
 
 <details>
-<summary>More screens: alerts, reports, engagement, admin, mobile</summary>
+<summary>More screens: alerts, reports, engagement, admin, dark theme, phone</summary>
 
 | | |
 |---|---|
 | ![Alerts](docs/screenshots/alerts.png) | ![Reports](docs/screenshots/reports.png) |
 | ![Engagement](docs/screenshots/engagement.png) | ![Admin](docs/screenshots/admin.png) |
+| ![Dark theme](docs/screenshots/dashboard-dark.png) | ![Sign in](docs/screenshots/login.png) |
 
 <p align="center"><img src="docs/screenshots/dashboard-mobile.png" alt="Dashboard on a phone" width="300"></p>
 </details>
@@ -206,19 +208,19 @@ sequenceDiagram
 | `/` | Landing page |
 | `/login` | Sign in |
 | `/register` | Create account |
-| `/dashboard` | KPIs, trends, executive summary |
-| `/mentions` | Browse all mentions, filter by sentiment, platform and date. Clicking one opens a slide-over with details, a suggested reply and team notes |
-| `/analytics` | Sentiment breakdown, platform comparison, influencers, heatmaps |
-| `/engagement` | Replies, shares and engagement rate over time |
-| `/alerts` | Notification centre and alert rules |
+| `/dashboard` | What changed, in one sentence, then posts per day, totals, latest posts, platforms and hashtags |
+| `/mentions` | Search, filter and sort mentions. Open one to reply, assign it, add a note, resolve it or add it to the crisis |
+| `/analytics` | Mentions per day, 14 weeks of sentiment, platforms, hashtags and creators |
+| `/engagement` | Interactions per day and by platform, reply rate, and the posts with the most interaction |
+| `/alerts` | Triggered alerts and the rules behind them |
 | `/reports` | Generate, download (PDF) and schedule reports |
-| `/post-analysis` | Analysis of a draft or published post |
+| `/post-analysis` | Paste any post to see its tone, risks and what to do |
 | `/assistant` | Chat with the assistant about the brand's data |
-| `/crisis` | Crisis command centre with a timeline of events |
-| `/admin` | Three tabs: team members, connected social accounts, audit log |
+| `/crisis` | One incident: score, warning signs, timeline, next steps and people |
+| `/admin` | Three tabs: people, platforms, activity log |
 | `/profile` | Your name, email and preferences |
 
-Every screen has loading skeletons, empty states and a layout that works on desktop, tablet and phone. A command palette (Ctrl+K) jumps between screens.
+Every screen has loading skeletons, empty states and a layout that works on desktop, tablet and phone. Ctrl+K jumps to a screen, searches mentions or asks a question.
 
 ---
 
@@ -237,14 +239,13 @@ Every screen has loading skeletons, empty states and a layout that works on desk
 │   │   └── page.tsx          ← Landing page
 │   ├── components/
 │   │   ├── layout/           ← Sidebar, Topbar, PageHeading, CommandPalette, nav.ts
-│   │   ├── ui/               ← Button, Card, Badge, Avatar, Sheet, etc.
-│   │   ├── charts/           ← Recharts wrappers and the heatmap
-│   │   ├── dashboard/        ← KPI cards and the brand health gauge
+│   │   ├── ui/               ← Facts, Meter, PostRow, Tabs, Switch, Sheet, etc.
+│   │   ├── charts/           ← DayBars, the one bar chart every screen uses
 │   │   └── mentions/         ← Mention card and detail view
 │   ├── lib/
 │   │   ├── api.ts            ← Every backend call goes through here
 │   │   ├── queries.ts        ← TanStack Query hooks (useKpis, useMentions, etc.)
-│   │   ├── store.ts          ← Zustand stores (dateRange, sidebarOpen, etc.)
+│   │   ├── store.ts          ← Zustand store (date range, theme, preferences)
 │   │   ├── types.ts          ← TypeScript interfaces (mirror the Django models)
 │   │   ├── authCookies.ts    ← Cookie names shared with the route handlers
 │   │   ├── csv.ts            ← CSV export helper
@@ -308,7 +309,7 @@ graph LR
   - Invalidated when data changes
   - Refetched when you come back to a page
 
-- **UI state** (sidebar, date range, theme) → **Zustand**
+- **UI state** (date range, theme, preferences) → **Zustand**
   - Saved to localStorage
   - Small stores with no side effects
 
@@ -349,19 +350,22 @@ flowchart LR
 
 **`history.py`** builds the demo brand's story: steady growth from the #VelaGlow campaign, then a false product-recall rumour two days ago that sends negative posts up sharply. Posts are created from templates and labelled by `sentiment.analyze()`, exactly as a live feed would be labelled on arrival. A fixed random seed makes every run identical, which keeps tests and screenshots stable.
 
-**`analytics.py`** computes everything the overview and analytics screens show, using rolling windows that end now ("this week" is the last 7 days, compared with the 7 days before):
+**`analytics.py`** computes what the overview, engagement and analytics screens show, using rolling windows that end now ("this week" is the last 7 days, compared with the 7 days before):
 
 | Endpoint | Calculation |
 |---|---|
-| `/api/kpis` | Mentions, reach, engagement rate (engagement ÷ reach), positive share and response rate for this week, the change on last week, and a 10-day sparkline |
+| `/api/headline` | The opening sentence. A jump is a day when negative posts at least doubled and rose by 10 or more; otherwise a shift of 5 points in positive posts; otherwise "Nothing unusual" |
+| `/api/engagement-summary` | Total interactions, rate, reply rate, split by platform and the five posts with the most interaction |
+| `/api/kpis` | Mentions, reach, engagement rate (engagement ÷ reach), positive share and response rate for 7 or 30 days, the change on the period before, and a 10-day sparkline |
 | `/api/brand-health` | 0.55 × positive % + 0.30 × response % + 0.15 × (100 − 3 × negative %), clamped to 0–100. 75+ is healthy, 50–74 at risk, below 50 critical. Drivers explain the change on last week |
 | `/api/mention-volume`, `/api/engagement-series` | One bucket per 24 hours for 7, 30 or 90 days |
-| `/api/sentiment-distribution`, `/api/platform-breakdown`, `/api/platform-comparison` | Shares over the last 30 days |
+| `/api/platform-breakdown` | Share of mentions for 7 or 30 days |
+| `/api/sentiment-distribution`, `/api/platform-comparison` | Shares over the last 30 days |
 | `/api/hashtags`, `/api/trends` | Hashtag volume, reach, week-on-week change and a 7-day sparkline. Anything containing "recall" is flagged critical |
 | `/api/sentiment-bars` | Positive, neutral and negative share for each of the last 14 weeks |
 | `/api/live-feed` | The five newest posts |
 
-Run the overview during the rumour and the brand health drops into "AT RISK", #VelaRecall appears in the trends as new, the negative line jumps on the volume chart, and the assistant reports the share of posts with risk language. None of that is typed in: it falls out of the data.
+Open the overview during the rumour and the headline names the day and #VelaRecall, brand health drops, the red bars grow, and the assistant reports the share of posts with risk language. None of that is typed in: it falls out of the data.
 
 **Still fixed in code** (`mock_data.py`): the four report templates and the sample post shown when a link (rather than text) is analysed, because fetching a live post needs platform API access.
 
@@ -422,14 +426,13 @@ Because every number comes from the same tables as the dashboards, the assistant
 - React 19
 - TypeScript
 - Tailwind CSS v4
-- Recharts (charts)
 - TanStack Query (server state)
 - Zustand (UI state)
 - React Hook Form (forms)
 - lucide-react (icons)
 
 **Backend:**
-- Django 5.1
+- Django 5.2
 - Django REST Framework
 - djangorestframework-simplejwt (JWT, with refresh token blacklisting)
 - ReportLab (PDF reports)
@@ -463,6 +466,7 @@ The backend tests check that:
 - pasted text gets the right label, risk list and recommendations; very long text is rejected
 - the assistant answers sentiment, risk, influencer and platform questions from real counts, and falls back to a summary
 - every aggregate works on an empty database; the KPI and volume numbers match direct database counts; percentage splits add up to 100; the history generator is deterministic and its labels come from the engine; the rumour shows up in the latest week, the trends and the health score
+- the headline matches the chart, stays calm in a quiet week, ignores small rises, and names no cause without a shared hashtag
 
 Frontend tests run with [Vitest](https://vitest.dev):
 
@@ -522,7 +526,7 @@ The project currently runs locally. To deploy it:
 ### Change the design system
 
 1. Edit the CSS tokens in `src/app/globals.css` (`@theme`)
-2. Adjust the sentiment colours, spacing and fonts
+2. Adjust the colours and the type scale
 3. Restart `npm run dev`
 
 ---
