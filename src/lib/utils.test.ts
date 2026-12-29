@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cn, compact, initials, pct, timeAgo } from "./utils";
+import { cn, compact, initials, inWords, pct, timeAgo } from "./utils";
 import { toCsv } from "./csv";
 
 describe("compact", () => {
@@ -19,6 +19,17 @@ describe("pct", () => {
     expect(pct(-4)).toBe("-4.0%");
     expect(pct(0)).toBe("0.0%");
   });
+});
+
+describe("inWords", () => {
+  it("handles both minus signs, points and no change", () => {
+    expect(inWords("+35.2%")).toBe("up 35.2%");
+    expect(inWords("-12.4%")).toBe("down 12.4%");
+    expect(inWords("−13.5pt")).toBe("down 13.5 points");
+    expect(inWords("+1pt")).toBe("up 1 point");
+    expect(inWords("+0pt")).toBe("no change");
+  });
+  it("leaves anything else alone", () => expect(inWords("new")).toBe("new"));
 });
 
 describe("initials", () => {

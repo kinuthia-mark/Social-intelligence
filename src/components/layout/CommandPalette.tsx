@@ -1,19 +1,15 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
 import { useUI } from "@/lib/store";
 import { allNavItems } from "./nav";
-
-const HINTS: Record<string, string> = {
-  "/dashboard": "G O", "/mentions": "G M", "/assistant": "G A",
-  "/crisis": "G C", "/post-analysis": "G P", "/admin": "G S",
-};
 
 export function CommandPalette() {
   const router = useRouter();
   const { paletteOpen, setPaletteOpen, togglePalette } = useUI();
+  const [query, setQuery] = useState("");
+  const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -21,57 +17,45 @@ export function CommandPalette() {
         e.preventDefault();
         togglePalette();
       }
-      if (e.key === "Escape") setPaletteOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [togglePalette, setPaletteOpen]);
+  }, [togglePalette]);
 
-  if (!paletteOpen) return null;
+  useEffect(() => {
+    if (paletteOpen) { setQuery(""); ref.current?.showModal(); } else ref.current?.close();
+  }, [paletteOpen]);
 
-  const go = (href: string) => {
+  const q = query.trim();
+  const results = [
+    ...allNavItems.filter((i) => i.label.toLowerCase().includes(q.toLowerCase())),
+    ...(q ? [
+      { href: `/mentions?q=${encodeURIComponent(q)}`, label: `Search mentions for “${q}”` },
+      { href: `/assistant?q=${encodeURIComponent(q)}`, label: `Ask the data “${q}”` },
+    ] : []),
+  ];
+
+  function go(href: string) {
     router.push(href);
     setPaletteOpen(false);
-  };
+  }
 
   return (
-    <div
-      onClick={() => setPaletteOpen(false)}
-      className="fixed inset-0 z-[60] flex items-start justify-center bg-black/55 pt-[120px] backdrop-blur-[3px]"
+    <dialog
+      ref={ref}
+      onClose={() => setPaletteOpen(false)}
+      onClick={(e) => e.target === ref.current && setPaletteOpen(false)}
+      aria-label="Search"
+      className="mx-auto mt-[12vh] w-[560px] max-w-[92vw] rounded-xl bg-surface text-ink backdrop:bg-black/40"
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="animate-in w-[560px] max-w-[92vw] overflow-hidden rounded-2xl border border-[var(--color-border-strong)] bg-[var(--color-surface-2)] shadow-[var(--shadow-pop)]"
-      >
-        <div className="flex items-center gap-3 border-b border-[var(--color-border)] px-4 py-3.5">
-          <Search className="h-4 w-4 text-[var(--color-faint)]" />
-          <input
-            autoFocus
-            placeholder="Search mentions, jump to a screen, or ask the AI…"
-            className="flex-1 bg-transparent text-sm outline-none placeholder:text-[var(--color-faint)]"
-          />
-          <span className="mono rounded border border-[var(--color-border)] px-1.5 py-0.5 text-[10px] text-[var(--color-faint)]">ESC</span>
-        </div>
-        <div className="max-h-[340px] overflow-y-auto p-2">
-          <p className="px-2.5 py-1.5 text-[10px] font-semibold tracking-[0.06em] text-[var(--color-faint)]">JUMP TO</p>
-          {allNavItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.href}
-                onClick={() => go(item.href)}
-                className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-[var(--color-subtle)]"
-              >
-                <Icon className="h-4 w-4 text-[var(--color-muted)]" />
-                <span className="flex-1 text-[13px]">{item.label}</span>
-                {HINTS[item.href] && (
-                  <span className="mono text-[10px] text-[var(--color-faint)]">{HINTS[item.href]}</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-    </div>
+      <form onSubmit={(e) => { e.preventDefault(); if (results[0]) go(results[0].href); }} className="border-b p-3">
+        <input value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search" placeholder="Go to a page, search mentions or ask a question" className="input" />
+      </form>
+      <ul className="max-h-[50vh] overflow-y-auto p-2">
+        {results.map((r) => (
+          <li key={r.href}><button type="button" onClick={() => go(r.href)} className="min-h-11 w-full rounded-lg px-3 text-left hover:bg-canvas">{r.label}</button></li>
+        ))}
+      </ul>
+    </dialog>
   );
 }

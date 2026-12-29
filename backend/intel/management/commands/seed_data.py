@@ -26,8 +26,8 @@ MENTIONS = [
     },
     {
         "id": "m2", "platform": "reddit",
-        "author_name": "u/glow_chemist", "author_handle": "r/skincareaddiction", "author_initials": "GC", "author_color": "#f97316", "author_followers": "2.4M sub", "author_verified": False,
-        "content": "Is the Vela recall rumor actually true? Saw a thread claiming the Berry batch has a contamination issue. Has anyone seen an official source, or is this just fear-mongering?",
+        "author_name": "u/glow_chemist", "author_handle": "r/skincareaddiction", "author_initials": "GC", "author_color": "#f97316", "author_followers": "2.4M", "author_verified": False,
+        "content": "Is the Vela recall rumour actually true? Saw a thread claiming the Berry batch has a contamination issue. Has anyone seen an official source, or is this just fear-mongering?",
         "time": "14m", "sentiment": "negative", "priority": "critical", "reach": "240K", "likes": "1.2K", "comments": "380", "shares": "—",
         "region": "North America", "status": "assigned", "assignee": "Marcus L.", "confidence": 91,
         "emotions": [{"k": "Fear", "v": 62}, {"k": "Anticipation", "v": 48}, {"k": "Distrust", "v": 44}],
@@ -100,7 +100,7 @@ MENTIONS = [
 INFLUENCERS = [
     {"name": "Maren Cole", "handle": "@tech_maren", "platform": "X", "followers": "418K", "reach": "2.1M", "sentiment": "positive", "score": 94},
     {"name": "Sarah K", "handle": "@sarah.k.wellness", "platform": "TikTok", "followers": "214K", "reach": "680K", "sentiment": "positive", "score": 88},
-    {"name": "Ava Glow", "handle": "@glowwithava", "platform": "IG", "followers": "92K", "reach": "410K", "sentiment": "positive", "score": 76},
+    {"name": "Ava Glow", "handle": "@glowwithava", "platform": "Instagram", "followers": "92K", "reach": "410K", "sentiment": "positive", "score": 76},
     {"name": "Daily Health Nut", "handle": "@dailyhealthnut", "platform": "X", "followers": "88K", "reach": "320K", "sentiment": "negative", "score": 61},
 ]
 
@@ -113,10 +113,10 @@ ALERTS = [
 ]
 
 ALERT_RULES = [
-    {"id": "r1", "name": "Sentiment crash", "condition": "Negative mentions +200% in 6h", "channels": "In-app · SMS · Slack", "on": True},
-    {"id": "r2", "name": "Viral detection", "condition": "Any post > 3.0x follower reach", "channels": "In-app · Email", "on": True},
-    {"id": "r3", "name": "Crisis keyword", "condition": '"recall" or "lawsuit" detected', "channels": "In-app · SMS · Slack · Email", "on": True},
-    {"id": "r4", "name": "SLA breach", "condition": "High-priority unanswered > 1h", "channels": "In-app · Email", "on": True},
+    {"id": "r1", "name": "Sentiment crash", "condition": "Negative mentions +200% in 6h", "channels": "In-app, SMS, Slack", "on": True},
+    {"id": "r2", "name": "Viral detection", "condition": "Any post > 3.0x follower reach", "channels": "In-app, Email", "on": True},
+    {"id": "r3", "name": "Crisis keyword", "condition": '"recall" or "lawsuit" detected', "channels": "In-app, SMS, Slack, Email", "on": True},
+    {"id": "r4", "name": "SLA breach", "condition": "High-priority unanswered > 1h", "channels": "In-app, Email", "on": True},
     {"id": "r5", "name": "Competitor mention", "condition": "Brand named with a competitor", "channels": "In-app", "on": False},
 ]
 
@@ -124,15 +124,15 @@ REPORTS = [
     {"id": "r1", "title": "Monthly Executive — May 2026", "type": "monthly", "period": "May 1–31", "generated": "Jun 1, 9:00 AM", "status": "ready"},
     {"id": "r2", "title": "#VelaGlow Campaign Recap", "type": "campaign", "period": "May 14 – Jun 12", "generated": "Jun 12, 7:30 AM", "status": "ready"},
     {"id": "r3", "title": "Weekly Performance — W23", "type": "weekly", "period": "Jun 2–8", "generated": "Jun 9, 8:00 AM", "status": "ready"},
-    {"id": "r4", "title": "Crisis Debrief — Recall Rumor", "type": "incident", "period": "Jun 5–12", "generated": "Generating…", "status": "processing"},
+    {"id": "r4", "title": "Crisis Debrief — Recall Rumour", "type": "incident", "period": "Jun 5–12", "generated": "Generating…", "status": "processing"},
     {"id": "r5", "title": "Daily Summary — Jun 11", "type": "daily", "period": "Jun 11", "generated": "Jun 12, 8:00 AM", "status": "ready"},
 ]
 
 CRISES = [
     {
-        "id": "c1", "title": "Recall rumor", "status": "active", "severity": "SEV-2", "score": 68,
+        "id": "c1", "title": "Recall rumour", "status": "active", "severity": "SEV-2", "score": 68,
         "opened": "18h ago", "owner": "Ochiengs Moses",
-        "summary": "An unverified product-recall rumor about the Berry batch originated in a single Reddit thread, then amplified onto X via three mid-size accounts. 5 accounts now amplifying · 2.8M reach exposed. A holding statement with lab results is live; sentiment is stabilizing.",
+        "summary": "An unverified product-recall rumour about the Berry batch originated in a single Reddit thread, then amplified onto X via three mid-size accounts. 5 accounts now amplifying, 2.8M reach exposed. A holding statement with lab results is live; sentiment is stabilizing.",
         "signals": [
             {"label": "Negative sentiment", "value": "+218%", "sub": "6h velocity", "intent": "critical", "pct": 88},
             {"label": "Recall keyword volume", "value": "3,180", "sub": "+320% vs baseline", "intent": "critical", "pct": 74},
@@ -140,7 +140,7 @@ CRISES = [
             {"label": "Unanswered high-priority", "value": "37", "sub": "SLA breach risk", "intent": "warning", "pct": 45},
         ],
         "timeline": [
-            {"id": "e1", "day": "Yesterday", "time": "14:20", "title": "Rumor originates", "detail": "Single post on r/skincareaddiction alleges Berry-batch contamination.", "dot": "#ef4444", "tag": "Detected by AI", "tagIntent": "info"},
+            {"id": "e1", "day": "Yesterday", "time": "14:20", "title": "Rumour originates", "detail": "Single post on r/skincareaddiction alleges Berry-batch contamination.", "dot": "#ef4444", "tag": "Detected by AI", "tagIntent": "info"},
             {"id": "e2", "day": "Yesterday", "time": "15:05", "title": "Auto-alert fired", "detail": "Recall keyword crossed 200% threshold. Crisis team paged via Slack + SMS.", "dot": "#f59e0b", "tag": "System", "tagIntent": "neutral"},
             {"id": "e3", "day": "Yesterday", "time": "15:40", "title": "Amplified onto X", "detail": "@dailyhealthnut (88K) and two others reshare. Reach jumps to 2.8M.", "dot": "#ef4444", "tag": "Escalation", "tagIntent": "critical"},
             {"id": "e4", "day": "Yesterday", "time": "17:10", "title": "Holding statement approved", "detail": "Marcus drafted, Ochiengs approved. Posted to X + Reddit with lab results.", "dot": "#22c55e", "tag": "Ochiengs Moses", "tagIntent": "positive"},
@@ -152,7 +152,7 @@ CRISES = [
             {"title": "Targeted reply to amplifiers", "desc": "Reach the 5 driving accounts individually before they post again.", "impact": "Medium", "recommended": False},
         ],
         "war_room": [
-            {"name": "Ochiengs Moses", "role": "Incident lead", "initials": "PA", "color": "#6366f1", "status": "Online"},
+            {"name": "Ochiengs Moses", "role": "Incident lead", "initials": "OM", "color": "#6366f1", "status": "Online"},
             {"name": "Marcus Lee", "role": "Comms", "initials": "ML", "color": "#a855f7", "status": "Online"},
             {"name": "Dana Ortiz", "role": "Legal review", "initials": "DO", "color": "#f59e0b", "status": "Reviewing"},
             {"name": "Sam Reyes", "role": "Product", "initials": "SR", "color": "#22c55e", "status": "Idle"},
@@ -169,27 +169,27 @@ TEAM = [
 ]
 
 INTEGRATIONS = [
-    {"id": "i1", "platform": "twitter", "name": "X / Twitter", "account": "2 accounts", "status": "connected", "detail": "synced 2m ago"},
+    {"id": "i1", "platform": "twitter", "name": "X", "account": "2 accounts", "status": "connected", "detail": "synced 2m ago"},
     {"id": "i2", "platform": "instagram", "name": "Instagram", "account": "@drinkvela", "status": "connected", "detail": "synced 4m ago"},
     {"id": "i3", "platform": "tiktok", "name": "TikTok", "account": "@vela", "status": "connected", "detail": "synced 6m ago"},
     {"id": "i4", "platform": "reddit", "name": "Reddit", "account": "Keyword tracking", "status": "connected", "detail": "active"},
-    {"id": "i5", "platform": "youtube", "name": "YouTube", "account": "Vela", "status": "error", "detail": "Token expired · reconnect"},
+    {"id": "i5", "platform": "youtube", "name": "YouTube", "account": "Vela", "status": "error", "detail": "Token expired, reconnect"},
     {"id": "i6", "platform": "linkedin", "name": "LinkedIn", "account": "—", "status": "disconnected", "detail": "Connect to track mentions"},
 ]
 
 SCHEDULED_REPORTS = [
-    {"id": "s1", "name": "Monthly Executive", "freq": "Monthly · 1st · 9:00 AM", "recipients": "Leadership (4)", "on": True},
-    {"id": "s2", "name": "Weekly Performance", "freq": "Weekly · Mon · 8:00 AM", "recipients": "Marketing (8)", "on": True},
-    {"id": "s3", "name": "Daily Summary", "freq": "Daily · 8:00 AM", "recipients": "You", "on": True},
+    {"id": "s1", "name": "Monthly Executive", "freq": "Monthly, 1st, 9:00 AM", "recipients": "Leadership (4)", "on": True},
+    {"id": "s2", "name": "Weekly Performance", "freq": "Weekly, Mon, 8:00 AM", "recipients": "Marketing (8)", "on": True},
+    {"id": "s3", "name": "Daily Summary", "freq": "Daily, 8:00 AM", "recipients": "You", "on": True},
 ]
 
 AUDIT_LOGS = [
-    {"id": "l1", "who": "Ochiengs Moses", "initials": "PA", "color": "#6366f1", "action": "approved holding statement", "target": "Crisis #C-2291", "category": "config", "time": "17:10 · Yesterday"},
-    {"id": "l2", "who": "Marcus Lee", "initials": "ML", "color": "#a855f7", "action": "changed alert threshold", "target": "Sentiment crash rule", "category": "config", "time": "15:02 · Yesterday"},
-    {"id": "l3", "who": "System", "initials": "SY", "color": "#64748b", "action": "auto-escalated incident", "target": "Recall rumor", "category": "system", "time": "15:05 · Yesterday"},
-    {"id": "l4", "who": "Dana Ortiz", "initials": "DO", "color": "#f59e0b", "action": "resolved mention", "target": "@cafe_lumen", "category": "data", "time": "11:20 · Yesterday"},
-    {"id": "l5", "who": "Ochiengs Moses", "initials": "PA", "color": "#6366f1", "action": "invited user", "target": "jordan@vela.co", "category": "user", "time": "09:44 · Yesterday"},
-    {"id": "l6", "who": "Sam Reyes", "initials": "SR", "color": "#22c55e", "action": "exported report", "target": "Monthly executive · May", "category": "data", "time": "16:30 · Jun 10"},
+    {"id": "l1", "who": "Ochiengs Moses", "initials": "OM", "color": "#6366f1", "action": "approved holding statement", "target": "Crisis #C-2291", "category": "config", "time": "17:10, Yesterday"},
+    {"id": "l2", "who": "Marcus Lee", "initials": "ML", "color": "#a855f7", "action": "changed alert threshold", "target": "Sentiment crash rule", "category": "config", "time": "15:02, Yesterday"},
+    {"id": "l3", "who": "System", "initials": "SY", "color": "#64748b", "action": "auto-escalated incident", "target": "Recall rumour", "category": "system", "time": "15:05, Yesterday"},
+    {"id": "l4", "who": "Dana Ortiz", "initials": "DO", "color": "#f59e0b", "action": "resolved mention", "target": "@cafe_lumen", "category": "data", "time": "11:20, Yesterday"},
+    {"id": "l5", "who": "Ochiengs Moses", "initials": "OM", "color": "#6366f1", "action": "invited user", "target": "jordan@vela.co", "category": "user", "time": "09:44, Yesterday"},
+    {"id": "l6", "who": "Sam Reyes", "initials": "SR", "color": "#22c55e", "action": "exported report", "target": "Monthly executive, May", "category": "data", "time": "16:30, Jun 10"},
 ]
 
 

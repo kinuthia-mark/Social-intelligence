@@ -7,8 +7,8 @@ export type Sentiment = "positive" | "neutral" | "negative" | "mixed";
 export type Priority = "low" | "medium" | "high" | "critical";
 export type Severity = "info" | "warning" | "critical";
 export type Role = "admin" | "analyst" | "community" | "executive";
-export const ROLE_LABELS: Record<Role, string> = { admin: "Admin", analyst: "Analyst", community: "Community Mgr", executive: "Executive" };
-export type DateRange = "today" | "7d" | "30d" | "90d" | "custom";
+export const ROLE_LABELS: Record<Role, string> = { admin: "Admin", analyst: "Analyst", community: "Community manager", executive: "Executive" };
+export type DateRange = "7d" | "30d";
 export type Intent = "positive" | "warning" | "critical" | "info" | "neutral";
 
 export interface Kpi {
@@ -20,12 +20,11 @@ export interface Kpi {
   spark: number[];
 }
 
-export interface BrandHealth {
-  score: number;        // 0-100
-  status: string;       // "AT RISK"
-  intent: Intent;
-  deltaLabel: string;   // "▼ 9 pts this week"
-  drivers: { label: string; value: string; intent: Intent }[];
+/** The sentences that open the overview, written by the API from the data. */
+export interface Headline {
+  tone: "critical" | "positive" | "neutral";
+  title: string;
+  detail: string;
 }
 
 export interface SeriesPoint {
@@ -33,16 +32,9 @@ export interface SeriesPoint {
   [key: string]: number | string;
 }
 
-export interface SentimentSlice {
-  name: string;
-  value: number;
-  color: string;
-}
-
 export interface PlatformStat {
   platform: string;
   mentions: number;
-  color: string;
 }
 
 export interface Trend {
@@ -53,11 +45,25 @@ export interface Trend {
   intent: Intent;
 }
 
-export interface LiveFeedItem {
-  platform: Platform;
+export interface Post {
+  platform: string;
   text: string;
-  meta: string;
   sentiment: Sentiment;
+  ago: string;
+  reach: string;
+  engagement: string;
+  rate: number;
+}
+
+export interface EngagementSummary {
+  total: string;
+  totalDelta: string;
+  rate: string;
+  rateDelta: string;
+  response: string;
+  responseDelta: string;
+  platforms: { platform: string; total: string; share: number; perPost: string }[];
+  top: Post[];
 }
 
 export interface Hashtag {
@@ -184,7 +190,6 @@ export interface CrisisEvent {
   time: string;
   title: string;
   detail: string;
-  dot: string;            // hex
   tag: string;
   tagIntent: Intent;
 }

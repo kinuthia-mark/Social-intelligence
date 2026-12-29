@@ -1,30 +1,26 @@
 import type { Metadata, Viewport } from "next";
+import { Schibsted_Grotesk } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 import { ThemeApplier } from "@/components/layout/ThemeApplier";
 
+const schibsted = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-schibsted" });
+
 export const metadata: Metadata = {
-  title: "socialNET — Social Media Intelligence",
-  description:
-    "AI-powered social listening, sentiment analysis, crisis management and executive reporting.",
+  title: "socialNET",
+  description: "See what people are saying about a brand, spot trouble early and decide what to do next.",
 };
 
-export const viewport: Viewport = {
-  themeColor: "#0b0c0e",
-};
+export const viewport: Viewport = { themeColor: "#eef2f3" };
+
+// Sets a saved dark theme before the first paint, so the page never flashes white.
+const savedTheme = `try{if(JSON.parse(localStorage.getItem("socialnet-ui-prefs")).state.theme==="dark")document.documentElement.dataset.theme="dark"}catch{}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="dark">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap"
-          rel="stylesheet"
-        />
-      </head>
+    <html lang="en" data-theme="light" className={schibsted.variable} suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: savedTheme }} />
         <Providers>
           <ThemeApplier />
           {children}
